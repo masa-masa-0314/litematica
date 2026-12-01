@@ -140,4 +140,26 @@ public class ChunkCacheSchematic implements IBlockAccess
     {
         return this.world.getWorldType();
     }
+
+    @Override
+    public boolean isSideSolid(BlockPos pos, EnumFacing side, boolean _default)
+    {
+        if (pos.getY() < 0 || pos.getY() >= 256)
+        {
+            return _default;
+        }
+
+        int cx = (pos.getX() >> 4) - this.chunkStartX;
+        int cz = (pos.getZ() >> 4) - this.chunkStartZ;
+
+        if (cx < 0 || cx >= this.chunkArray.length ||
+            cz < 0 || cz >= this.chunkArray[cx].length ||
+            this.chunkArray[cx][cz] == null)
+        {
+            return _default;
+        }
+
+        IBlockState state = this.getBlockState(pos);
+        return state.getBlock().isSideSolid(state, this, pos, side);
+    }
 }
