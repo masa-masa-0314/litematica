@@ -485,7 +485,14 @@ public class LitematicaSchematic extends SchematicBase
             fileName = fileName + FILE_NAME_EXTENSION;
         }
 
-        Path file = dir.resolve(fileName);
+        Path file = malilib.util.FileUtils.resolveWithinDirectory(dir, fileName);
+
+        if (file == null)
+        {
+            Litematica.logger.warn("Blocked loading schematic outside target directory: '{}'", fileName);
+            return null;
+        }
+
         LitematicaSchematic schematic = new LitematicaSchematic(file);
 
         return schematic.readFromFile() ? schematic : null;

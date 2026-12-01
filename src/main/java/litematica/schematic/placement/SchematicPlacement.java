@@ -631,7 +631,13 @@ public class SchematicPlacement extends BasePlacement
     {
         if (this.placementSaveFile != null)
         {
-            Path file = getSaveDirectory().resolve(this.placementSaveFile);
+            Path file = FileUtils.resolveWithinDirectory(getSaveDirectory(), this.placementSaveFile);
+
+            if (file == null)
+            {
+                return true;
+            }
+
             JsonElement el = JsonUtils.parseJsonFile(file);
 
             if (el != null && el.isJsonObject())
@@ -888,7 +894,7 @@ public class SchematicPlacement extends BasePlacement
 
         if (this.placementSaveFile != null)
         {
-            file = getSaveDirectory().resolve(this.placementSaveFile);
+            file = FileUtils.resolveWithinDirectory(getSaveDirectory(), this.placementSaveFile);
         }
         else
         {
@@ -964,7 +970,24 @@ public class SchematicPlacement extends BasePlacement
     {
         if (JsonUtils.hasString(obj, "schematic"))
         {
-            Path schematicFile = Paths.get(JsonUtils.getString(obj, "schematic"));
+            Path schematicFile;
+
+            try
+            {
+                schematicFile = Paths.get(JsonUtils.getString(obj, "schematic"));
+            }
+            catch (Exception e)
+            {
+                return null;
+            }
+
+            if (FileUtils.isPathWithinDirectory(LitematicaDirectories.getSchematicsBaseDirectory(), schematicFile) == false &&
+                FileUtils.isPathWithinDirectory(LitematicaDirectories.getDefaultSchematicDirectory(), schematicFile) == false)
+            {
+                Litematica.logger.warn("Blocked schematic placement referencing path outside schematics directory: '{}'", schematicFile);
+                return null;
+            }
+
             SchematicPlacement placement = new SchematicPlacement(schematicFile);
 
             if (placement.readFromJson(obj) == false)

@@ -85,7 +85,19 @@ public class SchematicProject
 
     public void setName(String name)
     {
-        Path newFile = this.directory.resolve(name + ".json");
+        if (malilib.util.FileNameUtils.doesFileNameContainIllegalCharacters(name))
+        {
+            MessageDispatcher.error("malilib.message.error.illegal_characters_in_file_name", name);
+            return;
+        }
+
+        Path newFile = FileUtils.resolveWithinDirectory(this.directory, name + ".json");
+
+        if (newFile == null)
+        {
+            MessageDispatcher.error("malilib.message.error.illegal_characters_in_file_name", name);
+            return;
+        }
 
         if (Files.exists(newFile) == false)
         {
@@ -359,7 +371,13 @@ public class SchematicProject
 
     private String getNextFileName()
     {
-        String nameBase = this.projectName + "_";
+        String safeBase = malilib.util.FileNameUtils.generateSafeFileName(this.projectName);
+        if (safeBase.isEmpty() || ".".equals(safeBase) || "..".equals(safeBase))
+        {
+            safeBase = "project";
+        }
+
+        String nameBase = safeBase + "_";
         int version = 1;
         int failsafe = 10000;
         // FIXME wtf is this shit
@@ -367,9 +385,9 @@ public class SchematicProject
         while (failsafe-- > 0)
         {
             String name = nameBase + String.format("%05d", version);
-            Path file = this.directory.resolve(name + LitematicaSchematic.FILE_NAME_EXTENSION);
+            Path file = FileUtils.resolveWithinDirectory(this.directory, name + LitematicaSchematic.FILE_NAME_EXTENSION);
 
-            if (Files.exists(file) == false)
+            if (file != null && Files.exists(file) == false)
             {
                 return name;
             }
@@ -439,7 +457,12 @@ public class SchematicProject
         {
             projectFile = projectFile.toAbsolutePath();
             SchematicProject project = new SchematicProject(projectFile.getParent(), projectFile);
-            project.projectName = JsonUtils.getString(obj, "name");
+            String loadedName = JsonUtils.getString(obj, "name");
+            if (malilib.util.FileNameUtils.doesFileNameContainIllegalCharacters(loadedName))
+            {
+                loadedName = malilib.util.FileNameUtils.generateSafeFileName(loadedName);
+            }
+            project.projectName = loadedName.isEmpty() ? "project" : loadedName;
             project.origin = origin;
 
             if (JsonUtils.hasObject(obj, "selection_normal"))

@@ -30,9 +30,21 @@ public class SchematicProjectsManager
 
     public void createAndOpenProject(Path dir, String projectName)
     {
+        if (malilib.util.FileNameUtils.doesFileNameContainIllegalCharacters(projectName))
+        {
+            return;
+        }
+
+        Path projectFile = malilib.util.FileUtils.resolveWithinDirectory(dir, projectName + ".json");
+
+        if (projectFile == null)
+        {
+            return;
+        }
+
         this.closeCurrentProject();
 
-        this.currentProject = new SchematicProject(dir, dir.resolve(projectName + ".json"));
+        this.currentProject = new SchematicProject(dir, projectFile);
         this.currentProject.setName(projectName);
         this.currentProject.setOrigin(EntityWrap.getCameraEntityBlockPos());
         this.currentProject.saveToFile();

@@ -175,10 +175,29 @@ public class AreaSelectionManager
         return selection;
     }
 
+    protected static boolean isValidSelectionPath(Path file)
+    {
+        return FileUtils.isPathWithinDirectory(litematica.util.LitematicaDirectories.getDataDirectory("area_selections"), file);
+    }
+
     @Nullable
     protected AreaSelection tryLoadSelectionFromFile(String selectionId)
     {
-        return tryLoadSelectionFromFile(Paths.get(selectionId));
+        try
+        {
+            Path file = Paths.get(selectionId);
+            if (isValidSelectionPath(file) == false)
+            {
+                Litematica.logger.warn("Blocked loading area selection outside area_selections directory: '{}'", selectionId);
+                return null;
+            }
+
+            return tryLoadSelectionFromFile(file);
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
     }
 
     @Nullable
@@ -205,7 +224,7 @@ public class AreaSelectionManager
 
             Path file = Paths.get(selectionId);
 
-            if (Files.exists(file))
+            if (isValidSelectionPath(file) && Files.exists(file))
             {
                 FileUtils.delete(file);
             }
@@ -714,7 +733,11 @@ public class AreaSelectionManager
         {
             for (Map.Entry<String, AreaSelection> entry : this.selections.entrySet())
             {
-                JsonUtils.writeJsonToFile(entry.getValue().toJson(), Paths.get(entry.getKey()));
+                Path file = Paths.get(entry.getKey());
+                if (isValidSelectionPath(file))
+                {
+                    JsonUtils.writeJsonToFile(entry.getValue().toJson(), file);
+                }
             }
         }
         catch (Exception e)

@@ -78,9 +78,22 @@ public class SaveSchematicPlacementScreen extends BaseSavedSchematicPlacementsBr
 
         try
         {
-            String name = this.nameTextField.getText().replaceAll("/", "-");
+            String name = this.nameTextField.getText().trim();
+
+            if (FileNameUtils.doesFileNameContainIllegalCharacters(name))
+            {
+                MessageDispatcher.error("malilib.message.error.illegal_characters_in_file_name", name);
+                return false;
+            }
+
             name = FileNameUtils.addExtensionIfNotExists(name, ".json");
-            file = this.getListWidget().getCurrentDirectory().resolve(name);
+            file = malilib.util.FileUtils.resolveWithinDirectory(this.getListWidget().getCurrentDirectory(), name);
+
+            if (file == null)
+            {
+                MessageDispatcher.error("malilib.message.error.illegal_characters_in_file_name", name);
+                return false;
+            }
 
             if (overwrite == false && Files.exists(file))
             {

@@ -142,8 +142,20 @@ public class SchematicVcsProjectBrowserScreen extends BaseListScreen<BaseFileBro
 
     protected boolean createProjectByName(String projectName)
     {
+        if (malilib.util.FileNameUtils.doesFileNameContainIllegalCharacters(projectName))
+        {
+            MessageDispatcher.error("malilib.message.error.illegal_characters_in_file_name", projectName);
+            return false;
+        }
+
         Path dir = this.getListWidget().getCurrentDirectory();
-        Path file = dir.resolve(projectName + ".json");
+        Path file = FileUtils.resolveWithinDirectory(dir, projectName + ".json");
+
+        if (file == null)
+        {
+            MessageDispatcher.error("malilib.message.error.illegal_characters_in_file_name", projectName);
+            return false;
+        }
 
         if (Files.exists(file) == false)
         {

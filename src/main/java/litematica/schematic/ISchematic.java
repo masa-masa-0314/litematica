@@ -103,7 +103,13 @@ public interface ISchematic
             fileName = fileName + extension;
         }
 
-        Path file = dir.resolve(fileName);
+        Path file = FileUtils.resolveWithinDirectory(dir, fileName);
+
+        if (file == null)
+        {
+            MessageDispatcher.error("malilib.message.error.illegal_characters_in_file_name", fileName);
+            return false;
+        }
 
         return this.writeToFile(file, override);
     }
